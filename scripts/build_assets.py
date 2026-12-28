@@ -8,7 +8,9 @@ Edit the text in the CONTENT section, then run:
 Text is converted to outlines, so it looks the same on every device. Needs the
 Inter and JetBrains Mono fonts installed (Debian: fonts-inter, fonts-jetbrains-mono).
 """
+import base64
 import math
+import re
 import subprocess
 from pathlib import Path
 
@@ -17,6 +19,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 OUT = Path(__file__).resolve().parent.parent / "assets"
+LOGOS = OUT / "logos"
 
 # ---------------------------------------------------------------- CONTENT
 NAME = ("Sajin", "Shivdas")
@@ -115,46 +118,30 @@ def hero(t):
 
 
 # ---------------------------------------------------------------- CARDS
-def art_toolkit():
-    out = []
-    for r in range(5):
-        for c in range(5):
-            i = (r * 7 + c * 3) % 11
-            hot = i in (0, 4, 7)
-            style = f' style="animation-delay:{-i*.7:.1f}s"' if hot else ""
-            out.append(f'<rect class="{"accent tw" if hot else "dim"}" x="{c*18}" y="{r*18}" width="13" height="13" rx="3"{"" if hot else " opacity=\".55\""}{style}/>')
-    return "@keyframes tw{0%,100%{opacity:1}50%{opacity:.25}}.tw{animation:tw 5s ease-in-out infinite}", "".join(out)
+def art_sheet(key, cols, rows, seconds):
+    """Play a grid of frames (see make_logo_sheet.py): x steps along a row, y steps down the rows."""
+    raw = (LOGOS / f"{key}.webp").read_bytes()
+    # VP8X header: canvas width and height minus one, as 24-bit integers.
+    w, h = (int.from_bytes(raw[o:o + 3], "little") + 1 for o in (24, 27))
+    fw, fh = 108, 108 * (h / rows) / (w / cols)
+    css = (f"@keyframes fx{{to{{transform:translateX({-fw*cols}px)}}}}@keyframes fy{{to{{transform:translateY({-fh*rows:.3f}px)}}}}"
+           f".fx{{animation:fx {seconds/rows:.4f}s steps({cols}) infinite}}.fy{{animation:fy {seconds}s steps({rows}) infinite}}")
+    return css, (f'<svg x="280" y="{76-fh/2:.1f}" width="{fw}" height="{fh:.2f}" viewBox="0 0 {fw} {fh:.3f}"><g class="fy"><image class="fx" width="{fw*cols}" height="{fh*rows:.3f}" '
+                 f'href="data:image/webp;base64,{base64.b64encode(raw).decode()}"/></g></svg>')
 
 
-def art_compliance():
-    out = []
-    for i in range(4):
-        y = i * 23
-        out.append(f'<rect class="wire" x="1" y="{y+1}" width="15" height="15" rx="3"/>'
-                   f'<rect class="dim" x="25" y="{y+6}" width="{[60,46,54,38][i]}" height="5" rx="2.5" opacity=".55"/>'
-                   f'<path class="hot ck" pathLength="1" style="animation-delay:{i*.9}s" d="M4.500 {y+9}l3 3 6-7"/>')
-    return "@keyframes ck{0%{stroke-dashoffset:1}8%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}.ck{stroke-dasharray:1;animation:ck 9s ease-out infinite backwards}", "".join(out)
+def art_svg(key):
+    logo = (LOGOS / f"{key}.svg").read_text()
+    size = {"cissp-mindmap": 92}.get(key, 80)  # the CISSP file has padding around its tile
+    return "", re.sub(r'width="\d+" height="\d+"', f'x="{334-size/2}" y="{76-size/2}" width="{size}" height="{size}"', logo, count=1)
 
 
-def art_mindmap():
-    lines, dots = [], []
-    for i in range(8):  # one node per CISSP domain
-        a = math.radians(i * 45 + 22.5)
-        x, y = 44 + 37 * math.cos(a), 44 + 37 * math.sin(a)
-        lines.append(f'<path class="wire" d="M44 44L{x:.1f} {y:.1f}"/>')
-        dots.append(f'<circle class="dim" cx="{x:.1f}" cy="{y:.1f}" r="6"/><circle class="accent nd" style="animation-delay:{i}s" cx="{x:.1f}" cy="{y:.1f}" r="6"/>')
-    return "@keyframes nd{0%{opacity:0}5%,85%{opacity:1}100%{opacity:0}}.nd{animation:nd 12s ease infinite backwards}", "".join(lines + dots) + '<circle class="accent" cx="44" cy="44" r="10"/>'
-
-
-def art_forensics():
-    dots = "".join(f'<circle cx="{8+c*15}" cy="{8+r*15}" r="2.600"/>' for r in range(6) for c in range(6))
-    move = "@keyframes lens{0%,100%{transform:translate(0,0)}30%{transform:translate(26px,4px)}65%{transform:translate(8px,26px)}}.lens{animation:lens 11s ease-in-out infinite}"
-    return move, (f'<g class="dim" opacity=".7">{dots}</g><clipPath id="l"><circle class="lens" cx="30" cy="30" r="20"/></clipPath>'
-                  f'<g clip-path="url(#l)"><g class="accent">{dots.replace("2.600", "4.400")}</g></g>'
-                  '<g class="lens"><circle class="hot" cx="30" cy="30" r="20"/><path class="hot" d="M45 45l12 12" style="stroke-width:4"/></g>')
-
-
-ART = {"infosec-toolkit": art_toolkit, "compliance-hub": art_compliance, "cissp-mindmap": art_mindmap, "forensics-atlas": art_forensics}
+ART = {
+    "infosec-toolkit": lambda: art_sheet("infosec-toolkit", 9, 5, 9),
+    "compliance-hub": lambda: art_sheet("compliance-hub", 15, 5, 10),
+    "cissp-mindmap": lambda: art_svg("cissp-mindmap"),
+    "forensics-atlas": lambda: art_svg("forensics-atlas"),
+}
 
 
 def card(key, t):
@@ -162,7 +149,7 @@ def card(key, t):
     css, art = ART[key]()
     b = ['<rect class="edge" x=".5" y=".5" width="399" height="175" rx="12"/>', text(title, 22, 42, 20, BOLD, "ink")]
     b += [text(s, 22, 71 + i * 21, 14, SANS, "soft") for i, s in enumerate(lines)]
-    b += [text(url, 22, 151, 12, MONO, "accent"), f'<g transform="translate(290 28)">{art}</g>']
+    b += [text(url, 22, 151, 12, MONO, "accent"), art]
     for s in lines:
         assert width(s, 14, SANS) < 256, (s, width(s, 14, SANS))
     return svg(400, 176, title, t, css, "".join(b))
