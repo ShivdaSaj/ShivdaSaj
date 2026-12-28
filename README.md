@@ -1,6 +1,6 @@
 <!-- Graphics are built by scripts/build_assets.py. The contribution graph is redrawn daily by .github/workflows/contributions.yml. -->
 
-<a href="https://me.sajinshivdas.online"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg"><img src="./assets/hero-light.svg" alt="Sajin Shivdas, Cybersecurity Expert: digital forensics, governance and audit. CISSP, CISM, CISA, CRISC." width="100%"></picture></a>
+<a href="https://me.sajinshivdas.online"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg"><img src="./assets/hero-light.svg" alt="Sajin Shivdas, Cybersecurity Expert: Digital Forensics, Governance and Audit. CISSP, CISM, CISA, CRISC." width="100%"></picture></a>
 
 <p align="center">
   <a href="https://me.sajinshivdas.online"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/link-profile-dark.svg"><img src="./assets/link-profile-light.svg" alt="Profile: me.sajinshivdas.online"></picture></a>
